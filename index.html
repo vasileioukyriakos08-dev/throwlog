@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Throwlog training tracker</title>
+<meta name="claude:search" content="A throws log for shot put, discus, javelin and hammer coaches. Enter each attempt, see it as an arc on a green throwing sector, and follow personal best, season best and progress by session. Data stays in the browser and moves as CSV. Also: throwing distance tracker, athletics training diary.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a12);--ink:light-dark(#12251a,#eef5f0);--soft:light-dark(#55665b,#a5b8ab);--line:light-dark(#cbd6ce,#31473a);--field:light-dark(#1f6b3a,#17492a);--red:light-dark(#b83a22,#ff8a6e);--btn:#b83a22}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font:600 30px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}h1{font-size:38px}p{margin:0}
+.band{padding:24px max(5vw,16px)}.in{max-width:1100px;margin:auto}
+input,select,button,textarea{font:inherit;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;width:100%}
+button{cursor:pointer;width:auto;font-weight:600}button.go{background:var(--btn);border-color:var(--btn);color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.soft{color:var(--soft);font-size:15px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+label{display:grid;gap:4px;font-size:15px;font-weight:600}.wide{grid-column:1/-1}
+#m{font:600 34px/1 "Barlow Condensed","Arial Narrow",sans-serif;min-height:60px}
+.act button{flex:1;min-height:52px}
+#field{background:var(--field);border-radius:10px;overflow:hidden}#field svg{display:block;width:100%;height:auto}
+#field text{font:600 15px Barlow,sans-serif;fill:#fff}
+@media(min-width:680px){.top{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+</style>
+<main>
+<section class="band"><div class="in">
+<h1>Throwlog</h1><p class="soft" id="note" style="margin:6px 0 18px"></p>
+<div class="top">
+<form id="f" autocomplete="off">
+<label class="wide" for="a">Athlete<input id="a" list="names" maxlength="60" required></label><datalist id="names"></datalist>
+<label for="e">Event<select id="e"></select></label>
+<label for="w">Implement<select id="w"></select></label>
+<label class="wide" for="d">Date<input id="d" type="date" required></label>
+<label class="wide" for="m">Distance in metres<input id="m" inputmode="decimal" placeholder="15.42"></label>
+<div class="row wide act"><button class="go" id="save">Save throw</button><button type="button" id="foul">Foul</button><button type="button" id="cancel" hidden>Cancel edit</button></div>
+<p class="wide row" role="status" id="msg"></p>
+</form>
+<div id="field"></div>
+</div></div></section>
+
+<style>
+.figs{background:var(--field);color:#fff}.figs .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.figs b{display:block;font:600 40px/1.05 "Barlow Condensed","Arial Narrow",sans-serif}
+@media(min-width:680px){.figs .in{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<section class="band figs" aria-label="Key figures"><div class="in" id="figs"></div></section>
+
+<style>#prog svg{display:block;width:100%;height:230px;margin-top:12px}#prog text{font:13px Barlow,sans-serif;fill:var(--ink)}</style>
+<section class="band"><div class="in"><h2>Best throw each session</h2><div id="prog"></div></div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;margin-top:10px}td,th{text-align:left;padding:6px 6px 6px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;white-space:nowrap}td button{padding:8px 10px;border-color:transparent;color:var(--red);background:none}
+#csv{min-height:110px;margin:10px 0;font-size:16px}
+</style>
+<section class="band"><div class="in"><h2>Throws</h2><div id="list"></div></div></section>
+<section class="band"><div class="in"><h2>Back up or move your log</h2>
+<p class="soft">Throws are saved only in this browser. Copy them as CSV to keep a backup or open them in a spreadsheet. To load a backup, paste it here or choose the file.</p>
+<textarea id="csv" aria-label="CSV data" spellcheck="false"></textarea>
+<div class="row"><button id="copy">Copy all as CSV</button><button id="load">Import pasted CSV</button><label for="file" style="font-weight:400">Or choose a CSV file<input id="file" type="file" accept=".csv,text/csv"></label></div>
+<p role="status" id="io" style="margin-top:10px"></p></div></section>
+<section class="band figs"><div class="in" style="display:block"><h2>Tell us what to fix or add</h2><p style="margin-top:8px">Comment on Instagram <a href="https://www.instagram.com/throwlabai/" style="color:#fff">@throwlabai</a>, or <a href="https://github.com/vasileioukyriakos08-dev/throwlog/issues" style="color:#fff">open an issue on GitHub</a>.</p></div></section>
+</main>
+
+<script id="core">
+// Pure logic, no page access. test.mjs runs this block on its own.
+const EVENTS={shot:{name:'Shot put',kg:[7.26,6,5,4,3],angle:34.92},discus:{name:'Discus',kg:[2,1.75,1.5,1,.75],angle:34.92},javelin:{name:'Javelin',kg:[.8,.7,.6,.5,.4],angle:28.96},hammer:{name:'Hammer',kg:[7.26,6,5,4,3],angle:34.92}};
+const HEAD=['id','date','athlete','event','implement_kg','distance_m','foul'];
+// Centimetres as an integer, always rounded DOWN, as throws are measured. null if not a distance.
+function parseDistance(s){const x=/^(\d{1,3})(?:[.,](\d+))?$/.exec(String(s).trim());if(!x)return null;
+  const cm=+x[1]*100+ +((x[2]||'')+'00').slice(0,2);return cm>0&&cm<=12000?cm:null}
+const fmt=cm=>(cm/100).toFixed(2);
+function validDate(s){const x=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s);if(!x)return false;const d=new Date(+x[1],x[2]-1,+x[3]);return d.getMonth()===x[2]-1&&d.getDate()===+x[3]}
+function bests(list){const ok=list.filter(t=>t.cm!=null);return ok.length?Math.max(...ok.map(t=>t.cm)):null}
+function sessions(list){const by={};for(const t of list)(by[t.date]??=[]).push(t);
+  return Object.keys(by).sort().map(date=>({date,best:bests(by[date])})).filter(s=>s.best!=null)}
+// A leading ' stops spreadsheets running a name as a formula; parseCSV takes it off again.
+function toCSV(list){const q=v=>{v=String(v);if(/^['=+\-@\t\r]/.test(v))v="'"+v;return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return [HEAD,...list.map(t=>[t.id,t.date,t.athlete,t.event,t.kg,t.cm==null?'':fmt(t.cm),t.cm==null?'yes':'no'])].map(r=>r.map(q).join(',')).join('\r\n')}
+function parseCSV(text,newId){const rows=[[]];let cell='',quoted=false;text=text.replace(/^\uFEFF/,'');
+  const end=()=>{rows.at(-1).push(cell);cell=''};
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(quoted){if(c!=='"')cell+=c;else if(text[i+1]==='"'){cell+='"';i++}else quoted=false}
+    else if(c==='"')quoted=true;else if(c===',')end();else if(c==='\n'){end();rows.push([])}else if(c!=='\r')cell+=c}
+  end();
+  const head=rows.shift().map(h=>h.trim().toLowerCase()),good=[];let skipped=0;
+  if(HEAD.slice(1,6).some(h=>!head.includes(h)))return {error:'The first line must have these columns: '+HEAD.slice(1).join(', ')};
+  for(const r of rows){if(r.every(c=>!c.trim()))continue;
+    const g=n=>(r[head.indexOf(n)]??'').trim().replace(/^'/,''),foul=/^(yes|true|1|x)$/i.test(g('foul'));
+    const t={id:g('id')||newId(),date:g('date'),athlete:g('athlete').slice(0,60),event:g('event').toLowerCase(),kg:+g('implement_kg'),cm:foul?null:parseDistance(g('distance_m'))};
+    if(validDate(t.date)&&t.athlete&&Object.hasOwn(EVENTS,t.event)&&t.kg>0&&t.kg<=20&&(foul||t.cm!=null))good.push(t);else skipped++}
+  return {good,skipped}}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='throwlog.v1',hot=window.claude?.hot;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
+const nice=s=>new Date(s+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const sample=()=>[[28,1390,null,1412,1405],[21,1421,1398,1433,null],[14,1415,1440,1428,1436],[7,1452,null,1447,1461],[0,1438,1466,null,1479,1458]]
+  .flatMap(([n,...c])=>c.map((cm,i)=>({id:'s'+n+i,date:ago(n),athlete:'Sample athlete',event:'shot',kg:6,cm})));
+let S={throws:[],sample:true},editing=null,undo=null,saved=true;
+
+const form=()=>({a:$('a').value,e:$('e').value,w:$('w').value,d:$('d').value,m:$('m').value});
+function store(){try{localStorage.setItem(KEY,JSON.stringify({...S,form:{...form(),d:undefined}}));saved=true}catch{saved=false}}
+function weights(kg){const ev=EVENTS[$('e').value],all=[...new Set([...ev.kg,...S.throws.filter(t=>t.event===$('e').value).map(t=>t.kg),...(kg?[+kg]:[])])].sort((a,b)=>b-a);
+  $('w').innerHTML=all.map(k=>`<option value="${k}">${k<1?Math.round(k*1000)+' g':k+' kg'}</option>`).join('');if(kg)$('w').value=kg}
+const same=t=>t.athlete===$('a').value.trim()&&t.event===$('e').value&&t.kg===+$('w').value;
+
+function draw(){
+  const list=S.throws.filter(same),date=$('d').value,day=list.filter(t=>t.date===date),pb=bests(list),ok=day.filter(t=>t.cm!=null);
+  $('names').innerHTML=[...new Set(S.throws.map(t=>t.athlete))].sort().map(n=>`<option value="${esc(n)}">`).join('');
+  $('note').textContent=S.sample?'These are sample throws. Saving your first throw clears them.':saved?'Saved in this browser.':'This browser is blocking storage. Copy your CSV before you close the page.';
+  // Sector: each arc is one throw. Zoomed to the landing zone (lo to max), so the gap to the circle is not to scale.
+  const W=460,H=420,cx=230,cy=392,R=350,max=(pb||1500)*1.01,lo=Math.min(...ok.map(t=>t.cm),max*.97)*.99,rad=cm=>110+(cm-lo)/(max-lo)*(R-110),h=EVENTS[$('e').value].angle/2*Math.PI/180*1.7;// drawn wider than the real sector so labels fit
+  const pt=(r,a)=>`${cx+r*Math.sin(a)} ${cy-r*Math.cos(a)}`,arc=r=>`M${pt(r,-h)}A${r} ${r} 0 0 1 ${pt(r,h)}`,top=bests(day);
+  const text=ok.length?`${day.length} attempts, best ${fmt(top)} m`:'No measured throws on this date';
+  let last=1e9;const labels=[...new Set(ok.map(t=>t.cm))].sort((a,b)=>b-a).map(cm=>{const r=rad(cm),y=r*Math.cos(h);if(last-y<17)return '';last=y;
+    return `<text x="${cx+r*Math.sin(h)+8}" y="${cy-y+5}">${fmt(cm)}</text>`}).join('');
+  $('field').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Throwing sector. ${text}"><path d="M${cx} ${cy}L${pt(R+14,-h)}A${R+14} ${R+14} 0 0 1 ${pt(R+14,h)}Z" fill="#fff" fill-opacity=".09"/><path d="M${pt(R+14,-h)}L${cx} ${cy}L${pt(R+14,h)}" fill="none" stroke="#fff" stroke-width="3"/>${pb?`<path d="${arc(rad(pb))}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 7"/><text x="${cx}" y="${cy-rad(pb)-9}" text-anchor="middle">Personal best ${fmt(pb)}</text>`:''}${ok.map(t=>`<path d="${arc(rad(t.cm))}" fill="none" stroke="${t.cm===top?'#ffb199':'#fff'}" stroke-width="${t.cm===top?6:2.5}" stroke-opacity="${t.cm===top?1:.75}"/>`).join('')}${labels}<circle cx="${cx}" cy="${cy}" r="13" fill="#b83a22" stroke="#fff" stroke-width="3"/><text x="14" y="${H-14}">${ok.length?'Landing zone enlarged':text}</text></svg>`;
+  const yr=date.slice(0,4),sb=bests(list.filter(t=>t.date.slice(0,4)===yr)),avg=ok.length?Math.floor(ok.reduce((s,t)=>s+t.cm,0)/ok.length):null,v=x=>x==null?'–':fmt(x)+' m';
+  $('figs').innerHTML=[['Personal best',v(pb)],[(yr||'Season')+' best',v(sb)],['Session average',v(avg)],['Session fouls',day.length?`${day.length-ok.length} of ${day.length}`:'–']].map(([k,x])=>`<div><b>${x}</b>${k}</div>`).join('');
+  chart(list);
+  const recent=[...list].map((t,i)=>[t,i]).sort(([a,i],[b,j])=>b.date.localeCompare(a.date)||j-i).map(x=>x[0]).slice(0,60);
+  $('list').innerHTML=recent.length?`<table><thead><tr><th>Date</th><th>Distance</th><th></th></tr></thead><tbody>${recent.map(t=>`<tr><td>${nice(t.date)}</td><td>${t.cm==null?'Foul':fmt(t.cm)+' m'}${t.cm!=null&&t.cm===pb?' <b>PB</b>':''}</td><td><button data-edit="${esc(t.id)}">Edit</button><button data-del="${esc(t.id)}">Delete</button></td></tr>`).join('')}</tbody></table>${list.length>60?`<p class="soft">Showing the latest 60 of ${list.length}. The CSV has all of them.</p>`:''}`:'<p class="soft" style="margin-top:8px">No throws yet for this athlete, event and implement.</p>';
+}
+function chart(list){
+  const s=sessions(list),box=$('prog');if(s.length<2){box.innerHTML='<p class="soft" style="margin-top:8px">The progress line appears after two sessions.</p>';return}
+  const W=box.clientWidth||340,H=230,l=48,r=24,t=26,b=32,ds=s.map(x=>+new Date(x.date+'T00:00')),ys=s.map(x=>x.best),lo=Math.min(...ys),hi=Math.max(...ys),pad=Math.max(10,(hi-lo)*.2);
+  const x=d=>l+(d-ds[0])/(ds.at(-1)-ds[0])*(W-l-r),y=v=>H-b-(v-lo+pad)/(hi-lo+2*pad)*(H-t-b),k=ys.indexOf(hi);
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Session best from ${fmt(ys[0])} to ${fmt(ys.at(-1))} metres">${[...new Set([lo,hi])].map(v=>`<path d="M${l} ${y(v)}H${W-r}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${fmt(v)}</text>`).join('')}<polyline points="${s.map((p,i)=>x(ds[i])+','+y(p.best)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>${s.map((p,i)=>`<circle cx="${x(ds[i])}" cy="${y(p.best)}" r="${i===k?7:4}" fill="${i===k?'var(--red)':'var(--ink)'}"><title>${nice(p.date)}: ${fmt(p.best)} m</title></circle>`).join('')}<text x="${l}" y="${H-6}">${nice(s[0].date)}</text><text x="${W-r}" y="${H-6}" text-anchor="end">${nice(s.at(-1).date)}</text></svg>`}
+
+function say(text,canUndo){$('msg').textContent=text;if(canUndo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{S=undo;stopEdit();commit();say('Undone.')};$('msg').append(b)}}
+function commit(){store();draw()}
+function stopEdit(){editing=null;$('save').textContent='Save throw';$('cancel').hidden=true}
+function add(cm){
+  const athlete=$('a').value.trim(),date=$('d').value;if(!athlete)return say('Enter the athlete’s name.'),$('a').focus();if(!validDate(date))return say('Choose a date.'),$('d').focus();
+  undo=structuredClone(S);const base=S.sample?[]:S.throws,old=S.sample?null:bests(base.filter(t=>same(t)&&t.id!==editing)),was=editing;
+  const t={id:was||newId(),date,athlete,event:$('e').value,kg:+$('w').value,cm};
+  S={sample:false,throws:was&&base.some(x=>x.id===was)?base.map(x=>x.id===was?t:x):[...base,t]};
+  stopEdit();$('m').value='';commit();
+  say(was?'Throw updated.':cm==null?'Foul saved.':old!=null&&cm>old?`${fmt(cm)} m. New personal best by ${cm-old} cm.`:`${fmt(cm)} m saved.`,true);$('m').focus()}
+$('f').onsubmit=ev=>{ev.preventDefault();const cm=parseDistance($('m').value);if(cm==null){say('Enter a distance in metres, such as 15.42.');$('m').focus()}else add(cm)};
+$('foul').onclick=()=>add(null);$('cancel').onclick=()=>{stopEdit();$('m').value='';say('')};
+$('e').onchange=()=>{weights();commit()};for(const i of['a','w','d'])$(i).oninput=commit;$('m').oninput=store;
+$('list').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const id=b.dataset.edit||b.dataset.del,t=S.throws.find(x=>x.id===id);if(!t)return;
+  if(b.dataset.del){undo=structuredClone(S);S={...S,throws:S.throws.filter(x=>x.id!==id)};if(editing===id)stopEdit();commit();say('Throw deleted.',true);$('msg').scrollIntoView({block:'center'});return}
+  if(S.sample)return say('Sample throws can’t be edited. Save your own first.'),$('msg').scrollIntoView({block:'center'});
+  editing=id;$('d').value=t.date;$('m').value=t.cm==null?'':fmt(t.cm);$('save').textContent='Update throw';$('cancel').hidden=false;draw();$('m').focus()};
+function load(text){const r=parseCSV(text,newId);if(r.error)return $('io').textContent=r.error;
+  const map=new Map((S.sample?[]:S.throws).map(t=>[t.id,t]));for(const t of r.good)map.set(t.id,t);
+  if(r.good.length){undo=structuredClone(S);S={sample:false,throws:[...map.values()]};const t=r.good.at(-1);$('a').value=t.athlete;$('e').value=t.event;weights(t.kg);$('d').value=t.date;commit()}
+  $('io').textContent=`${r.good.length} throws imported${r.skipped?`, ${r.skipped} lines skipped because something was missing or wrong`:''}.`}
+$('load').onclick=()=>load($('csv').value);$('file').onchange=async ev=>{const f=ev.target.files[0];if(f)load(await f.text());ev.target.value=''};
+$('copy').onclick=async()=>{if(S.sample)return $('io').textContent='Save your own throws first.';const c=toCSV(S.throws);$('csv').value=c;try{await navigator.clipboard.writeText(c);$('io').textContent=`${S.throws.length} throws copied.`}catch{$('csv').select();$('io').textContent='Copying was blocked. The text is selected above, so copy it by hand.'}};
+
+function boot(h){
+  $('e').innerHTML=Object.entries(EVENTS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
+  let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(h?.S){S=h.S;editing=h.editing}else if(Array.isArray(d?.throws))S={throws:d.throws,sample:!!d.sample};
+  if(S.sample)S.throws=sample();
+  const f=h?.form||d?.form||{};$('a').value=f.a??'Sample athlete';$('e').value=EVENTS[f.e]?f.e:'shot';weights(f.w||6);$('d').value=f.d||iso(new Date());$('m').value=f.m||'';
+  if(editing){$('save').textContent='Update throw';$('cancel').hidden=false}
+  draw();const ro=new ResizeObserver(()=>chart(S.throws.filter(same)));ro.observe($('prog'))}
+hot?.snapshot(()=>({S,editing,form:form()}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
